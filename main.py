@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from openai import AsyncOpenAI, APIError
 
 app = FastAPI(
-    title="Alexa Ultron",
+    title=" Ultron",
     description="Assistente virtual pessoal com inteligência artificial",
     version="2.0.0"
 )
