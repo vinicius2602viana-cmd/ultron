@@ -1,9 +1,8 @@
+
 import os
-import secrets
 from datetime import datetime
 
-from fastapi import FastAPI, HTTPException, Depends
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from openai import AsyncOpenAI, APIError
 
@@ -13,10 +12,8 @@ app = FastAPI(
     version="2.0.0"
 )
 
-security = HTTPBearer()
-
 SYSTEM_PROMPT = """
-Você é Alexa Ultron, uma assistente virtual pessoal.
+Você é Ultron, um assistente virtual pessoal.
 Seu idioma principal é português brasileiro.
 Seja educada, inteligente, objetiva e natural.
 Responda como uma assistente de voz.
@@ -30,24 +27,6 @@ realmente executado essas ações.
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
 
-async def verificar_token(
-    credentials: HTTPAuthorizationCredentials = Depends(security)
-):
-    token_correto = os.getenv("ALEXA_API_TOKEN")
-
-    if not token_correto:
-        raise HTTPException(
-            status_code=503,
-            detail="Token da Alexa não configurado."
-        )
-
-    if not secrets.compare_digest(
-        credentials.credentials, token_correto
-    ):
-        raise HTTPException(
-            status_code=401,
-            detail="Acesso não autorizado."
-        )
 
 @app.get("/")
 async def inicio():
@@ -57,6 +36,7 @@ async def inicio():
         "mensagem": "Olá! Estou pronta para conversar."
     }
 
+
 @app.get("/health")
 async def health():
     return {
@@ -65,11 +45,9 @@ async def health():
         "horario": datetime.now().isoformat()
     }
 
+
 @app.post("/chat")
-async def conversar(
-    request: ChatRequest,
-    token: str = Depends(verificar_token)
-):
+async def conversar(request: ChatRequest):
     api_key = os.getenv("OPENAI_API_KEY")
 
     if not api_key:
