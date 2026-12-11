@@ -70,8 +70,14 @@ async def conversar(request: ChatRequest):
             "resposta": resposta.output_text
         }
 
-    except APIError:
+       except APIError as e:
+        print(
+            f"ERRO OPENAI: {type(e).__name__} | "
+            f"status={getattr(e, 'status_code', None)} | "
+            f"request_id={getattr(e, 'request_id', None)} | "
+            f"mensagem={e}"
+        )
         raise HTTPException(
             status_code=502,
-            detail="Não foi possível obter resposta da inteligência artificial."
+            detail="Erro na comunicação com a inteligência artificial."
         )
