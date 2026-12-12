@@ -70,7 +70,7 @@ async def conversar(request: ChatRequest):
             "resposta": resposta.output_text
         }
 
-         except APIError as e:
+          except APIError as e:
         print(
             f"ERRO OPENAI: {type(e).__name__} | "
             f"status={getattr(e, 'status_code', None)} | "
