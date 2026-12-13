@@ -2,7 +2,7 @@
 import os
 from datetime import datetime
 from pathlib import Path
-
+from fastapi import FastAPI, HTTPException, Request
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -91,4 +91,50 @@ async def conversar(request: ChatRequest):
         raise HTTPException(
             status_code=502,
             detail="Erro na comunicação com a inteligência artificial."
+        
+@app.post("/transcribe")
+async def transcrever(request: Request):
+    api_key = os.getenv("OPENAI_API_KEY")
+
+    if not api_key:
+        raise HTTPException(
+            status_code=503,
+            detail="Chave da Groq não configurada."
+        )
+
+    audio = await request.body()
+
+    if not audio:
+        raise HTTPException(
+            status_code=400,
+            detail="Nenhum áudio recebido."
+        )
+
+    if len(audio) > 25 * 1024 * 1024:
+        raise HTTPException(
+            status_code=413,
+            detail="Áudio muito grande."
+        )
+
+    try:
+        client = AsyncOpenAI(
+            api_key=api_key,
+            base_url="https://api.groq.com/openai/v1"
+        )
+
+        resultado = await client.audio.transcriptions.create(
+            file=("audio.webm", audio, "audio/webm"),
+            model="whisper-large-v3-turbo",
+            language="pt"
+        )
+
+        return {"text": resultado.text}
+
+    except APIError as e:
+        print(f"ERRO NA TRANSCRIÇÃO: {e}")
+        raise HTTPException(
+            status_code=502,
+            detail="Não foi possível transcrever o áudio."
+        )
+
         )
