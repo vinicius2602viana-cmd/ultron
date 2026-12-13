@@ -1,0 +1,248 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080d18">
+  <title>Ultron</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #080d18;
+      color: #e8f0ff;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 22px;
+      text-align: center;
+      border-bottom: 1px solid #1b2b43;
+    }
+
+    header h1 {
+      margin: 0;
+      color: #35baff;
+      letter-spacing: 6px;
+      font-size: 30px;
+    }
+
+    header p {
+      color: #8294aa;
+      font-size: 13px;
+    }
+
+    main {
+      width: 100%;
+      max-width: 650px;
+      margin: auto;
+      padding: 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #status {
+      text-align: center;
+      color: #8294aa;
+      font-size: 13px;
+      margin: 15px 0;
+    }
+
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 10px 0;
+    }
+
+    .message {
+      padding: 14px 16px;
+      border-radius: 14px;
+      max-width: 85%;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    .user {
+      align-self: flex-end;
+      background: #12466a;
+    }
+
+    .ultron {
+      align-self: flex-start;
+      background: #172235;
+      border: 1px solid #263b57;
+    }
+
+    .controls {
+      display: flex;
+      gap: 9px;
+      padding: 12px 0;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 15px;
+      border-radius: 12px;
+      border: 1px solid #29415e;
+      background: #111c2c;
+      color: white;
+      font-size: 16px;
+      outline: none;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 14px 17px;
+      background: #087fbd;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: wait;
+    }
+
+    #mic {
+      width: 54px;
+      background: #173653;
+      font-size: 21px;
+    }
+
+    #mic.recording {
+      background: #b52e3b;
+    }
+
+    footer {
+      text-align: center;
+      color: #52647b;
+      font-size: 11px;
+      padding: 15px;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>ULTRON</h1>
+    <p>Seu assistente pessoal inteligente</p>
+  </header>
+
+  <main>
+    <div id="status">Sistema conectado ao Render</div>
+
+    <section id="messages">
+      <div class="message ultron">
+        Olá. Eu sou o Ultron. Como posso ajudar?
+      </div>
+    </section>
+
+    <div class="controls">
+      <button id="mic" title="Falar">🎙</button>
+      <input id="message" type="text"
+        placeholder="Digite sua mensagem..."
+        autocomplete="off">
+      <button id="send">Enviar</button>
+    </div>
+  </main>
+
+  <footer>ULTRON • Assistente pessoal</footer>
+
+  <script>
+    const messages = document.getElementById("messages");
+    const input = document.getElementById("message");
+    const send = document.getElementById("send");
+    const status = document.getElementById("status");
+
+    function addMessage(text, type) {
+      const div = document.createElement("div");
+      div.className = "message " + type;
+      div.textContent = text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+      return div;
+    }
+
+    function speak(text) {
+      if (!("speechSynthesis" in window)) return;
+
+      speechSynthesis.cancel();
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "pt-BR";
+      utterance.rate = 1;
+      speechSynthesis.speak(utterance);
+    }
+
+    async function sendMessage() {
+      const text = input.value.trim();
+      if (!text) return;
+
+      addMessage(text, "user");
+      input.value = "";
+      send.disabled = true;
+      status.textContent = "Ultron está pensando...";
+
+      try {
+        const response = await fetch("/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ message: text })
+        });
+
+        if (!response.ok) {
+          throw new Error("Erro HTTP " + response.status);
+        }
+
+        const data = await response.json();
+        const answer =
+          data.response || data.resposta || data.reply ||
+          "Não consegui interpretar a resposta do servidor.";
+
+        addMessage(answer, "ultron");
+        speak(answer);
+        status.textContent = "Ultron está pronto.";
+
+      } catch (error) {
+        addMessage(
+          "Não consegui conectar ao servidor. Verifique sua conexão e tente novamente.",
+          "ultron"
+        );
+        status.textContent = "Falha na conexão.";
+        console.error(error);
+      } finally {
+        send.disabled = false;
+        input.focus();
+      }
+    }
+
+    send.addEventListener("click", sendMessage);
+
+    input.addEventListener("keydown", event => {
+      if (event.key === "Enter") sendMessage();
+    });
+
+    document.getElementById("mic").addEventListener("click", () => {
+      status.textContent =
+        "Microfone será ativado na próxima etapa.";
+    });
+  </script>
+</body>
+</html>
