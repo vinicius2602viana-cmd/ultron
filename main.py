@@ -1,13 +1,15 @@
 
 import os
 from datetime import datetime
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from openai import AsyncOpenAI, APIError
 
 app = FastAPI(
-    title=" Ultron",
+    title="Ultron",
     description="Assistente virtual pessoal com inteligência artificial",
     version="2.0.0"
 )
@@ -30,11 +32,15 @@ class ChatRequest(BaseModel):
 
 @app.get("/")
 async def inicio():
-    return {
-        "assistente": "Alexa Ultron",
-        "status": "online",
-        "mensagem": "Olá! Estou pronta para conversar."
-    }
+    arquivo = Path(__file__).parent / "index.html"
+
+    if not arquivo.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Arquivo index.html não encontrado."
+        )
+
+    return FileResponse(arquivo)
 
 
 @app.get("/health")
@@ -58,21 +64,21 @@ async def conversar(request: ChatRequest):
 
     try:
         client = AsyncOpenAI(
-    api_key=api_key,
-    base_url="https://api.groq.com/openai/v1"
-)
+            api_key=api_key,
+            base_url="https://api.groq.com/openai/v1"
+        )
 
         resposta = await client.chat.completions.create(
-    model="openai/gpt-oss-20b",
-    messages=[
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": request.message}
-    ]
-)
+            model="openai/gpt-oss-20b",
+            messages=[
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": request.message}
+            ]
+        )
 
         return {
             "assistente": "Ultron",
-           "resposta": resposta.choices[0].message.content
+            "resposta": resposta.choices[0].message.content
         }
 
     except APIError as e:
