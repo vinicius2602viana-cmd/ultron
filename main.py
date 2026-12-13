@@ -62,15 +62,17 @@ async def conversar(request: ChatRequest):
     base_url="https://api.groq.com/openai/v1"
 )
 
-        resposta = await client.responses.create(
-           model="llama-3.3-70b-versatile",,
-            instructions=SYSTEM_PROMPT,
-            input=request.message
-        )
+        resposta = await client.chat.completions.create(
+    model="llama-3.3-70b-versatile",
+    messages=[
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": request.message}
+    ]
+)
 
         return {
-            "assistente": "Alexa Ultron",
-            "resposta": resposta.output_text
+            "assistente": "Ultron",
+           "resposta": resposta.choices[0].message.content
         }
 
     except APIError as e:
