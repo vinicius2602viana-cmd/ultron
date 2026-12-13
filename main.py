@@ -57,10 +57,13 @@ async def conversar(request: ChatRequest):
         )
 
     try:
-        client = AsyncOpenAI(api_key=api_key)
+        client = AsyncOpenAI(
+    api_key=api_key,
+    base_url="https://api.groq.com/openai/v1"
+)
 
         resposta = await client.responses.create(
-            model="gpt-4.1-mini",
+           model="llama-3.3-70b-versatile",,
             instructions=SYSTEM_PROMPT,
             input=request.message
         )
